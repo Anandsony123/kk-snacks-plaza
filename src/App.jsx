@@ -149,7 +149,8 @@ function App() {
   const [notice, setNotice] = useState("");
   const [reservation, setReservation] = useState({ name: "", phone: "", date: "", time: "", guests: "2", occasion: "" });
   const [adminOpen, setAdminOpen] = useState(window.location.hash === "#admin");
-  const [adminPin, setAdminPin] = useState("");
+  const [adminEmail, setAdminEmail] = useState(EMAIL);
+  const [adminPassword, setAdminPassword] = useState("");
   const [adminAuthed, setAdminAuthed] = useState(false);
   const [adminTab, setAdminTab] = useState("Menu");
   const [popup, setPopup] = useState(() => {
@@ -158,6 +159,8 @@ function App() {
   });
   const [popupVisible, setPopupVisible] = useState(false);
   const [locationUrl, setLocationUrl] = useState("");
+  const [locationCoords, setLocationCoords] = useState(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [newItem, setNewItem] = useState({ name: "", category: "Snacks", price: "", image: "", description: "" });
   const [orders, setOrders] = useState([]);
   const [reservations, setReservations] = useState([]);
@@ -185,6 +188,13 @@ function App() {
     window.addEventListener("keydown", onKey);
     return () => { window.removeEventListener("hashchange", onHash); window.removeEventListener("keydown", onKey); };
   }, []);
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => setAdminAuthed(Boolean(data.session)));
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setAdminAuthed(Boolean(session)));
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
   useEffect(() => {
     if (adminAuthed && supabase) loadAdminData();
   }, [adminAuthed]);
@@ -237,8 +247,8 @@ function App() {
       if (error) setNotice("Order database save nahi hua. WhatsApp se order bhej sakte hain.");
       else orderId = data?.id || orderId;
     }
-    const lines = cartItems.map((i) => `${i.name} x ${i.qty} = ${money(i.price * i.qty)}`).join("\n");
-    const msg = `*New Order - ${brand.name}*\nOrder ID: ${orderId}\nName: ${customer.name}\nPhone: ${customer.phone}\nType: ${orderType}\nAddress: ${customer.address || "Not applicable"}\n\n${lines}\n\nSubtotal: ${money(subtotal)}\nDelivery: ${deliveryFee ? money(deliveryFee) : "FREE"}\n*Total: ${money(total)}*\nPayment: ${payment}`;
+    const lines = cartItems.map((i) => `${i.name} x ${i.qty}`).join("\n");
+    const msg = `*New Order - ${brand.name}*\nOrder ID: ${orderId}\nName: ${customer.name}\nPhone: ${customer.phone}\nType: ${orderType}\nAddress: ${customer.address || "Not applicable"}\n\n*Items:*\n${lines}\nPayment preference: ${payment}`;
     window.open(waLink(msg, site.whatsapp), "_blank");
     setCart({});
     setCartOpen(false);
@@ -264,6 +274,7 @@ function App() {
       (pos) => {
         const url = `https://www.google.com/maps?q=${pos.coords.latitude},${pos.coords.longitude}`;
         setLocationUrl(url);
+        setLocationCoords({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
         setCustomer((prev) => ({ ...prev, address: `Current GPS location: ${url}` }));
         setNotice("Current location order mein add ho gayi.");
       },
@@ -272,10 +283,34 @@ function App() {
     );
   }
 
-  function adminLogin(e) {
+  async function adminLogin(e) {
     e.preventDefault();
-    if (adminPin === "1234") { setAdminAuthed(true); setNotice("Demo admin panel opened."); }
-    else setNotice("Incorrect demo PIN.");
+    if (!supabase) return setNotice("Supabase URL aur anon key configure nahi hain.");
+    const { error } = await supabase.auth.signInWithPassword({ email: adminEmail.trim(), password: adminPassword });
+    if (error) return setNotice(`Login failed: ${error.message}`);
+    setAdminAuthed(true);
+    setAdminPassword("");
+    setNotice("Admin login successful.");
+  }
+
+  async function adminLogout() {
+    if (supabase) await supabase.auth.signOut();
+    setAdminAuthed(false);
+    setAdminPassword("");
+  }
+
+  async function uploadMenuImage(file) {
+    if (!file || !supabase) return setNotice("Image upload ke liye Supabase connect hona chahiye.");
+    if (!file.type.startsWith("image/")) return setNotice("Please select an image file.");
+    if (file.size > 5 * 1024 * 1024) return setNotice("Image 5 MB se chhoti honi chahiye.");
+    setUploadingImage(true);
+    const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "-")}`;
+    const { data, error } = await supabase.storage.from("menu-images").upload(safeName, file, { upsert: true, contentType: file.type });
+    setUploadingImage(false);
+    if (error) return setNotice(`Upload failed: ${error.message}. Supabase mein menu-images bucket aur upload policy check karein.`);
+    const { data: publicData } = supabase.storage.from("menu-images").getPublicUrl(data.path);
+    setNewItem(prev => ({ ...prev, image: publicData.publicUrl }));
+    setNotice("Photo upload ho gayi. Ab Add Item dabayein.");
   }
   function saveNewItem(e) {
     e.preventDefault();
@@ -288,8 +323,8 @@ function App() {
 
   return (
     <div className="min-h-screen bg-[#fffaf0] text-[#17251b]">
-      <div className="bg-[#064b25] px-3 py-2 text-center text-xs font-semibold tracking-wide text-white">
-        {site.announcement} — Call / WhatsApp: {site.phone}
+      <div className="overflow-hidden bg-[#064b25] px-3 py-2 text-xs font-semibold tracking-wide text-white">
+        <div className="kk-marquee">{site.announcement} · Table & Party Booking Available · Call / WhatsApp: {site.phone} · 100% PURE VEG · {site.announcement}</div>
       </div>
 
       <header className="sticky top-0 z-30 border-b border-amber-100 bg-white/95 shadow-sm backdrop-blur">
@@ -407,7 +442,7 @@ function App() {
             <div className="space-y-1 border-t pt-3 text-sm"><div className="flex justify-between"><span>Subtotal</span><b>{money(subtotal)}</b></div><div className="flex justify-between"><span>Delivery Fee</span><b className={deliveryFee===0?"text-green-700":""}>{deliveryFee===0?"FREE":money(deliveryFee)}</b></div><div className="flex justify-between text-lg font-black"><span>Total</span><span>{money(total)}</span></div></div>
             {orderType==="Delivery" && subtotal>0 && subtotal<Number(site.deliveryFreeAbove || 399) && <p className="text-xs text-amber-700">Add {money(Number(site.deliveryFreeAbove || 399)-subtotal)} more for free delivery.</p>}
             <button onClick={placeOrder} className="w-full rounded-full bg-[#075329] py-3 font-black text-white hover:bg-green-800"><MessageCircle className="mr-2 inline" size={18} /> Place Order via WhatsApp</button>
-            <p className="text-center text-[10px] text-stone-500">WhatsApp will open with your order details. Please press Send to confirm.</p>
+            <p className="text-center text-[10px] text-stone-500">WhatsApp will open with item names and quantities. Please press Send to confirm.</p>
           </div>}
         </aside>
       </div>}
@@ -415,10 +450,10 @@ function App() {
       {adminOpen && <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/60 p-3">
         <div className="my-6 max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-3xl bg-[#fffaf0] shadow-2xl">
           <div className="flex items-center justify-between bg-[#064b25] p-5 text-white"><div className="flex items-center gap-2"><ShieldCheck /><div><h2 className="font-black">Admin Panel</h2><p className="text-xs text-green-100">Restaurant management</p></div></div><button onClick={() => {setAdminOpen(false);setAdminAuthed(false);setAdminPin("");window.location.hash="";}} className="rounded-full p-2 hover:bg-white/10"><X /></button></div>
-          {!adminAuthed ? <form onSubmit={adminLogin} className="mx-auto max-w-sm p-8 text-center"><ShieldCheck className="mx-auto mb-3 text-green-800" size={42} /><h3 className="text-xl font-black">Admin Login</h3><p className="mb-5 mt-1 text-sm text-stone-500">Demo PIN: 1234</p><input type="password" value={adminPin} onChange={e=>setAdminPin(e.target.value)} placeholder="Enter PIN" className="w-full rounded-xl border p-3 text-center tracking-[.4em]" /><button className="mt-3 w-full rounded-full bg-[#075329] p-3 font-bold text-white">Login</button><p className="mt-4 text-xs text-red-600">Demo-only PIN. Do not use this as secure production authentication.</p></form> :
+          {!adminAuthed ? <form onSubmit={adminLogin} className="mx-auto max-w-sm p-8 text-center"><ShieldCheck className="mx-auto mb-3 text-green-800" size={42} /><h3 className="text-xl font-black">Admin Login</h3><p className="mb-5 mt-1 text-sm text-stone-500">Secure Supabase account</p><input type="email" required autoComplete="username" value={adminEmail} onChange={e=>setAdminEmail(e.target.value)} placeholder="Admin email" className="mb-3 w-full rounded-xl border p-3" /><input type="password" required autoComplete="current-password" value={adminPassword} onChange={e=>setAdminPassword(e.target.value)} placeholder="Admin password" className="w-full rounded-xl border p-3" /><button className="mt-3 w-full rounded-full bg-[#075329] p-3 font-bold text-white">Login</button><p className="mt-4 text-xs text-stone-500">Use the email and password created in Supabase Authentication.</p></form> :
           <div className="p-4 sm:p-6">
-            <div className="mb-5 flex flex-wrap gap-2">{["Menu","Orders","Reservations","Branding","Popup"].map(t=><button key={t} onClick={()=>setAdminTab(t)} className={`rounded-full px-4 py-2 text-sm font-bold ${adminTab===t?"bg-[#075329] text-white":"border bg-white text-stone-700"}`}>{t}</button>)}<button onClick={()=>setAdminAuthed(false)} className="ml-auto rounded-full border bg-white px-4 py-2 text-sm font-bold"><LogOut className="mr-1 inline" size={15}/> Logout</button></div>
-            {adminTab==="Menu" && <div className="grid gap-5 md:grid-cols-2"><form onSubmit={saveNewItem} className="rounded-2xl border bg-white p-4"><h3 className="mb-3 font-black text-green-900">Add Menu Item</h3><div className="grid gap-2"><input required placeholder="Item name" value={newItem.name} onChange={e=>setNewItem({...newItem,name:e.target.value})} className="rounded-lg border p-2.5 text-sm"/><select value={newItem.category} onChange={e=>setNewItem({...newItem,category:e.target.value})} className="rounded-lg border p-2.5 text-sm">{CATEGORIES.filter(c=>c!=="All"&&c!=="Offers / Discount").map(c=><option key={c}>{c}</option>)}</select><input required type="number" min="1" placeholder="Price (₹)" value={newItem.price} onChange={e=>setNewItem({...newItem,price:e.target.value})} className="rounded-lg border p-2.5 text-sm"/><input placeholder="Image URL (optional)" value={newItem.image} onChange={e=>setNewItem({...newItem,image:e.target.value})} className="rounded-lg border p-2.5 text-sm"/><input placeholder="Description" value={newItem.description} onChange={e=>setNewItem({...newItem,description:e.target.value})} className="rounded-lg border p-2.5 text-sm"/><button className="rounded-full bg-[#075329] p-3 font-bold text-white"><Plus className="mr-1 inline" size={16}/> Add Item</button></div></form><div className="rounded-2xl border bg-white p-4"><h3 className="mb-3 font-black text-green-900">Current Menu ({menuItems.length})</h3><div className="max-h-80 space-y-2 overflow-y-auto">{menuItems.map(i=><div key={i.id} className="flex items-center justify-between gap-2 border-b pb-2 text-sm"><span className="min-w-0 truncate">{i.name} <b className="text-green-800">{money(i.price)}</b></span><button onClick={()=>deleteItem(i.id)} className="rounded-lg p-2 text-red-600 hover:bg-red-50"><Trash2 size={16}/></button></div>)}</div></div></div>}
+            <div className="mb-5 flex flex-wrap gap-2">{["Menu","Orders","Reservations","Branding","Popup"].map(t=><button key={t} onClick={()=>setAdminTab(t)} className={`rounded-full px-4 py-2 text-sm font-bold ${adminTab===t?"bg-[#075329] text-white":"border bg-white text-stone-700"}`}>{t}</button>)}<button onClick={adminLogout} className="ml-auto rounded-full border bg-white px-4 py-2 text-sm font-bold"><LogOut className="mr-1 inline" size={15}/> Logout</button></div>
+            {adminTab==="Menu" && <div className="grid gap-5 md:grid-cols-2"><form onSubmit={saveNewItem} className="rounded-2xl border bg-white p-4"><h3 className="mb-3 font-black text-green-900">Add Menu Item</h3><div className="grid gap-2"><input required placeholder="Item name" value={newItem.name} onChange={e=>setNewItem({...newItem,name:e.target.value})} className="rounded-lg border p-2.5 text-sm"/><select value={newItem.category} onChange={e=>setNewItem({...newItem,category:e.target.value})} className="rounded-lg border p-2.5 text-sm">{CATEGORIES.filter(c=>c!=="All"&&c!=="Offers / Discount").map(c=><option key={c}>{c}</option>)}</select><input required type="number" min="1" placeholder="Price (₹)" value={newItem.price} onChange={e=>setNewItem({...newItem,price:e.target.value})} className="rounded-lg border p-2.5 text-sm"/><label className="rounded-lg border border-dashed p-3 text-sm"><span className="mb-2 block font-semibold">Upload item photo (max 5 MB)</span><input type="file" accept="image/*" onChange={e=>uploadMenuImage(e.target.files?.[0])} className="w-full text-xs"/><span className="mt-1 block text-xs text-stone-500">{uploadingImage ? "Uploading…" : newItem.image ? "Photo selected and uploaded" : "Choose photo from device"}</span></label><input placeholder="Description" value={newItem.description} onChange={e=>setNewItem({...newItem,description:e.target.value})} className="rounded-lg border p-2.5 text-sm"/><button className="rounded-full bg-[#075329] p-3 font-bold text-white"><Plus className="mr-1 inline" size={16}/> Add Item</button></div></form><div className="rounded-2xl border bg-white p-4"><h3 className="mb-3 font-black text-green-900">Current Menu ({menuItems.length})</h3><div className="max-h-80 space-y-2 overflow-y-auto">{menuItems.map(i=><div key={i.id} className="flex items-center justify-between gap-2 border-b pb-2 text-sm"><span className="min-w-0 truncate">{i.name} <b className="text-green-800">{money(i.price)}</b></span><button onClick={()=>deleteItem(i.id)} className="rounded-lg p-2 text-red-600 hover:bg-red-50"><Trash2 size={16}/></button></div>)}</div></div></div>}
             {adminTab==="Orders" && <div className="rounded-2xl border bg-white p-4"><div className="mb-3 flex items-center justify-between"><h3 className="font-black text-green-900">Recent Orders</h3><button onClick={loadAdminData} className="text-sm font-bold text-green-800">Refresh</button></div>{!supabase && <p className="text-sm text-amber-700">Connect Supabase to load live orders.</p>}{orders.map((o,i)=><pre key={o.id||i} className="mb-2 overflow-x-auto rounded-xl bg-stone-50 p-3 text-xs">{JSON.stringify(o,null,2)}</pre>)}</div>}
             {adminTab==="Reservations" && <div className="rounded-2xl border bg-white p-4"><div className="mb-3 flex items-center justify-between"><h3 className="font-black text-green-900">Reservations</h3><button onClick={loadAdminData} className="text-sm font-bold text-green-800">Refresh</button></div>{!supabase && <p className="text-sm text-amber-700">Connect Supabase to load live reservations.</p>}{reservations.map((r,i)=><pre key={r.id||i} className="mb-2 overflow-x-auto rounded-xl bg-stone-50 p-3 text-xs">{JSON.stringify(r,null,2)}</pre>)}</div>}
             {adminTab==="Popup" && <div className="max-w-xl rounded-2xl border bg-white p-4"><h3 className="mb-3 font-black text-green-900">Offer Popup Control</h3><label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={popup.enabled} onChange={e=>setPopup({...popup,enabled:e.target.checked})}/> Show popup on website</label><label className="mb-1 mt-3 block text-xs font-bold">Popup heading</label><input value={popup.title} onChange={e=>setPopup({...popup,title:e.target.value})} className="mb-3 w-full rounded-lg border p-3 text-sm"/><label className="mb-1 block text-xs font-bold">Offer text</label><textarea value={popup.text} onChange={e=>setPopup({...popup,text:e.target.value})} className="mb-3 w-full rounded-lg border p-3 text-sm" rows={3}/><label className="mb-1 block text-xs font-bold">Image URL</label><input value={popup.image} onChange={e=>setPopup({...popup,image:e.target.value})} placeholder="Paste image URL" className="mb-3 w-full rounded-lg border p-3 text-sm"/><label className="mb-1 block text-xs font-bold">Button text</label><input value={popup.button} onChange={e=>setPopup({...popup,button:e.target.value})} className="mb-3 w-full rounded-lg border p-3 text-sm"/><label className="mb-1 block text-xs font-bold">Animation</label><select value={popup.animation} onChange={e=>setPopup({...popup,animation:e.target.value})} className="mb-3 w-full rounded-lg border p-3 text-sm"><option value="pulse">Pulse</option><option value="bounce">Bounce</option><option value="none">No animation</option></select><label className="mb-1 block text-xs font-bold">Show after (seconds)</label><input type="number" min="0" value={popup.delay} onChange={e=>setPopup({...popup,delay:e.target.value})} className="mb-3 w-full rounded-lg border p-3 text-sm"/><button onClick={()=>{localStorage.setItem("kk-popup",JSON.stringify(popup));setPopupVisible(false);setNotice("Popup settings saved in this browser.");}} className="rounded-full bg-[#075329] px-5 py-3 font-bold text-white">Save Popup Settings</button><p className="mt-3 text-xs text-stone-500">Abhi popup settings isi browser mein save hoti hain. Sab devices par sync karne ke liye Supabase table/backend integration chahiye.</p></div>}\n            {adminTab==="Branding" && <div className="grid max-w-3xl gap-4 rounded-2xl border bg-white p-4 sm:grid-cols-2"><h3 className="sm:col-span-2 font-black text-green-900">Full Website Content & Contact Controls</h3><label className="text-xs font-bold">Restaurant name<input value={brand.name} onChange={e=>setBrand({...brand,name:e.target.value})} className="mt-1 w-full rounded-lg border p-3 text-sm"/></label><label className="text-xs font-bold">Tagline<input value={brand.tagline} onChange={e=>setBrand({...brand,tagline:e.target.value})} className="mt-1 w-full rounded-lg border p-3 text-sm"/></label><label className="text-xs font-bold">Logo image URL<input value={site.logoUrl} onChange={e=>setSite({...site,logoUrl:e.target.value})} placeholder="Paste logo image URL" className="mt-1 w-full rounded-lg border p-3 text-sm"/></label><label className="text-xs font-bold">Phone number<input value={site.phone} onChange={e=>setSite({...site,phone:e.target.value})} className="mt-1 w-full rounded-lg border p-3 text-sm"/></label><label className="text-xs font-bold">WhatsApp number (country code)<input value={site.whatsapp} onChange={e=>setSite({...site,whatsapp:e.target.value})} className="mt-1 w-full rounded-lg border p-3 text-sm"/></label><label className="text-xs font-bold">Email<input value={site.email} onChange={e=>setSite({...site,email:e.target.value})} className="mt-1 w-full rounded-lg border p-3 text-sm"/></label><label className="text-xs font-bold sm:col-span-2">Full address<textarea value={site.address} onChange={e=>setSite({...site,address:e.target.value})} rows={2} className="mt-1 w-full rounded-lg border p-3 text-sm"/></label><label className="text-xs font-bold">Opening hours<input value={site.hours} onChange={e=>setSite({...site,hours:e.target.value})} className="mt-1 w-full rounded-lg border p-3 text-sm"/></label><label className="text-xs font-bold">Google Maps search/location<input value={site.mapQuery} onChange={e=>setSite({...site,mapQuery:e.target.value})} className="mt-1 w-full rounded-lg border p-3 text-sm"/></label><label className="text-xs font-bold sm:col-span-2">Top announcement text<textarea value={site.announcement} onChange={e=>setSite({...site,announcement:e.target.value})} rows={2} className="mt-1 w-full rounded-lg border p-3 text-sm"/></label><label className="text-xs font-bold sm:col-span-2">Homepage hero heading<input value={site.heroTitle} onChange={e=>setSite({...site,heroTitle:e.target.value})} className="mt-1 w-full rounded-lg border p-3 text-sm"/></label><label className="text-xs font-bold sm:col-span-2">Homepage hero description<textarea value={site.heroText} onChange={e=>setSite({...site,heroText:e.target.value})} rows={3} className="mt-1 w-full rounded-lg border p-3 text-sm"/></label><label className="text-xs font-bold">Free delivery threshold (₹)<input type="number" value={site.deliveryFreeAbove} onChange={e=>setSite({...site,deliveryFreeAbove:Number(e.target.value)})} className="mt-1 w-full rounded-lg border p-3 text-sm"/></label><label className="text-xs font-bold">Delivery fee below threshold (₹)<input type="number" value={site.deliveryFee} onChange={e=>setSite({...site,deliveryFee:Number(e.target.value)})} className="mt-1 w-full rounded-lg border p-3 text-sm"/></label><p className="text-xs text-amber-700 sm:col-span-2">Settings are currently saved in this browser only. To manage the live site from other devices, connect Supabase storage/database and secure admin authentication.</p></div>}

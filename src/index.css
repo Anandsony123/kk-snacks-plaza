@@ -5,3 +5,17 @@
 html {
   scroll-behavior: smooth;
 }
+
+.kk-marquee {
+  display: inline-block;
+  min-width: max-content;
+  white-space: nowrap;
+  animation: kk-marquee 28s linear infinite;
+}
+@keyframes kk-marquee {
+  from { transform: translateX(100vw); }
+  to { transform: translateX(-100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kk-marquee { animation: none; }
+}

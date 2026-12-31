@@ -47,3 +47,7 @@ body:not(.admin) nav{position:sticky;top:0;z-index:40;background:rgba(255,253,24
 /* Black sticky customer header strip */
 body:not(.admin) nav{background:rgba(0,0,0,.97);color:#fff;border-bottom:1px solid #292929;box-shadow:0 5px 18px rgba(0,0,0,.24)}
 body:not(.admin) nav .cartnav{color:#fff}
+
+/* Soft sky-blue sticky customer header */
+body:not(.admin) nav{background:rgba(224,242,254,.97);color:#16324a;border-bottom:1px solid #c5e5f8;box-shadow:0 5px 18px rgba(56,128,170,.12)}
+body:not(.admin) nav .cartnav{color:#16324a}

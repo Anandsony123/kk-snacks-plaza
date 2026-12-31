@@ -3,12 +3,7 @@ import {supabase} from './supabaseClient';
 import {ShoppingBag,Leaf,MapPin,Phone,Search,Plus,Minus,ArrowRight,LayoutDashboard,Utensils,ClipboardList,LogOut,Settings,CalendarDays,IndianRupee,Upload} from 'lucide-react';
 
 const PHONE='919288320044', EMAIL='kksnacksplaza@gmail.com', ADMIN_UID='e879385d-5047-4e46-b46b-c1036d12a57e';
-const seed=[
- {id:'demo1',name:'Paneer Pizza',category:'Pizza',price:199,description:'Loaded with paneer and cheese',image:'https://images.unsplash.com/photo-1604068549290-dea0e4a305ca?w=800',available:true},
- {id:'demo2',name:'Veg Chowmein',category:'Chinese',price:99,description:'Fresh wok-tossed noodles',image:'https://images.unsplash.com/photo-1585032226651-759b368d7246?w=800',available:true},
- {id:'demo3',name:'Veg Spring Roll',category:'Snacks',price:79,description:'Crispy golden rolls',image:'https://images.unsplash.com/photo-1544507888-93d3d0d6d7d4?w=800',available:true},
- {id:'demo4',name:'Samosa',category:'Snacks',price:25,description:'Classic spicy potato filling',image:'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=800',available:true}
-];
+const seed=[];
 const defaults={restaurant_name:'KK Snacks Plaza',address:'Chaputoli, Opposite Axis Bank, Pundag, Ranchi, Jharkhand 834002',phone:'+91 9288320044',opening_hours:'11:00 AM – 11:00 PM',delivery_free_min:399,delivery_fee:40,ticker:'ONLINE ORDERING OPEN · 100% PURE VEG · FREE DELIVERY ABOVE ₹399',offer_title:'',offer_text:'',offer_enabled:false,phonepe_qr_url:''};
 
 export default function App(){

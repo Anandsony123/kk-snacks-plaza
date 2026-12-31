@@ -83,3 +83,7 @@ body:not(.admin) nav .cartnav{color:#16324a}
 .hero-fullscreen .hero-link{color:#fff;border-bottom:1px solid #d8b34b;padding:10px 0;text-decoration:none}
 .hero-fullscreen .hero-visual{display:none!important}
 @media(max-width:700px){.hero.hero-fullscreen{min-height:calc(88svh - 56px);padding:34px 22px;background-position:58% center}.hero.hero-fullscreen:before{background:linear-gradient(90deg,rgba(0,0,0,.82),rgba(0,0,0,.42)),linear-gradient(0deg,rgba(0,0,0,.5),transparent 65%)}.hero-fullscreen .hero-copy{width:100%}.hero-fullscreen h1{font-size:clamp(40px,12vw,58px)}.hero-fullscreen .hero-rating{gap:7px;flex-wrap:wrap}.hero-fullscreen .hero-stars{font-size:19px}}
+
+/* Keep the admin item editor visible immediately after selecting Edit. */
+.admin .editor{position:relative;z-index:2;scroll-margin-top:18px;border:1px solid #b7d3bd;box-shadow:0 12px 28px #123c2720,7px 7px 16px #cbd5ca,-7px -7px 16px #fff}
+.admin .editor h3{margin:0 0 6px;color:#14532d}

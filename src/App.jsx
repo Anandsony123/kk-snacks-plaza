@@ -1,5 +1,5 @@
 import React,{useEffect,useMemo,useState} from 'react';
-import {supabase} from './supabaseClient';
+import {supabase} from './supabase';
 import {ShoppingBag,Leaf,MapPin,Phone,Search,Plus,Minus,ArrowRight,LayoutDashboard,Utensils,ClipboardList,LogOut,Settings,CalendarDays,IndianRupee,Upload} from 'lucide-react';
 
 const PHONE='919288320044', EMAIL='kksnacksplaza@gmail.com', ADMIN_UID='e879385d-5047-4e46-b46b-c1036d12a57e';

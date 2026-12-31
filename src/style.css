@@ -39,3 +39,7 @@ button:disabled{opacity:.65;cursor:wait;transform:none!important}
 
 /* Optional admin-managed header logo */
 .site-brand-logo{display:flex;align-items:center;min-width:0}.site-brand-logo img{display:block;width:clamp(145px,19vw,235px);height:54px;object-fit:contain}.site-brand-logo:focus-visible{outline:2px solid #17633a;outline-offset:4px}@media(max-width:600px){.site-brand-logo img{width:clamp(112px,38vw,165px);height:42px}nav{gap:10px}}
+
+
+/* Keep the customer header (including the admin-uploaded logo) fixed while scrolling */
+body:not(.admin) nav{position:sticky;top:0;z-index:40;background:rgba(255,253,248,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 5px 18px rgba(20,45,28,.08)}

@@ -1,2 +1,2 @@
-const kkLogo = 'data:image/webp;base64,REPLACE_ME';
+const kkLogo = '/logo.svg';
 export default kkLogo;

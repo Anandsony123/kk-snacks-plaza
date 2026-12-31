@@ -57,12 +57,14 @@ export default function App(){
   if(!lines.length){setNotice('Cart mein item add karein');return}
   setBusy(true);
   const payload={customer_name:form.name.trim(),phone:form.phone.trim(),address:form.address.trim(),location_url:gps?`https://maps.google.com/?q=${gps.latitude},${gps.longitude}`:null,order_type:orderType,payment_method:payment,items:lines,subtotal,delivery_fee:delivery,total_amount:total,status:'New',payment_status:payment==='PhonePe'?'PENDING':'COD'};
-  const {data,error}=await supabase.from('orders').insert(payload).select().single();
+  const {error}=await supabase.from('orders').insert(payload);
   setBusy(false);
   if(error){setNotice('Order database mein save nahi hua: '+error.message);return}
+  const orderRef='KKS-'+Date.now();
+  const savedOrder={...payload,id:orderRef};
   setCart({});
-  setPendingQrOrder(data);
-  setNotice(`Order #${data.id} successfully saved. Ab WhatsApp par order confirm karein.`);
+  setPendingQrOrder(savedOrder);
+  setNotice(`Order ${orderRef} successfully saved. Ab WhatsApp par order confirm karein.`);
   if(session?.user?.id===ADMIN_UID)loadOrders();
 }
 async function placeReservation(e){e.preventDefault();if(!supabase){setNotice('Database connect nahi hai');return}const {error}=await supabase.from('reservations').insert({customer_name:booking.name,phone:booking.phone,guests:Number(booking.guests)||2,booking_date:booking.date,booking_time:booking.time,special_request:booking.occasion||''});if(error)setNotice(error.message);else{setBooking({name:'',phone:'',date:'',time:'',guests:'2',occasion:''});setNotice('Reservation request saved')}}

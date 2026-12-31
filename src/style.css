@@ -33,3 +33,5 @@ button:disabled{opacity:.65;cursor:wait;transform:none!important}
 .ticker-track{will-change:transform}
 @media(max-width:800px){.food>img{height:135px}.food:hover{transform:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+.toast-retry{margin-left:12px;padding:7px 13px;border:1px solid #ffffff90;border-radius:20px;background:#fff;color:#14532d;font-weight:800;cursor:pointer;box-shadow:0 2px 8px #0002}.toast-retry:hover{background:#eaf5ec;transform:translateY(-1px)}

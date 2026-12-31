@@ -24,6 +24,7 @@ export default function App(){
  const total=subtotal+delivery;
 
  useEffect(()=>{const fn=()=>{setAdmin(location.hash==='#admin');setCartPage(location.hash==='#cart')};window.addEventListener('hashchange',fn);return()=>window.removeEventListener('hashchange',fn)},[]);
+ useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>setNotice(''),3200);return()=>clearTimeout(timer)},[notice]);
  useEffect(()=>{if(!supabase)return;supabase.auth.getSession().then(({data})=>setSession(data.session));const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s));return()=>subscription.unsubscribe()},[]);
  useEffect(()=>{loadMenu();loadSettings()},[]);
  useEffect(()=>{if(session?.user?.id===ADMIN_UID){loadOrders();loadReservations()}},[session]);

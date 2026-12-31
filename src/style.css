@@ -3,3 +3,33 @@
 .cartnav{margin-left:auto;display:inline-flex;align-items:center;gap:8px;color:#17633a;font-weight:700;border:1px solid #dce8dc;border-radius:24px;padding:9px 14px}.cartnav b{background:#17633a;color:#fff;border-radius:20px;padding:2px 7px;font-size:11px}.cart-view .hero,.cart-view .menu,.cart-view .booking,.cart-view .sitefoot{display:none}.cart-view .order{min-height:calc(100vh - 120px);padding-top:45px}.cart-view .order>div:first-child .primary{margin-top:15px}.cart-view .order>div:first-child h2{font-size:44px}@media(max-width:600px){.cartnav{font-size:12px;padding:7px 10px}.cart-view .order{padding:30px 5%;}}
 
 .ticker{overflow:hidden;white-space:nowrap;text-align:left}.ticker-track{display:flex;width:max-content;animation:kk-ticker-scroll 24s linear infinite}.ticker-track span{display:block;flex-shrink:0;padding-right:24px}.ticker:hover .ticker-track{animation-play-state:paused}@keyframes kk-ticker-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}.floating-cart{position:fixed;right:18px;bottom:76px;z-index:8;display:inline-flex;align-items:center;gap:8px;background:#17633a;color:#fff;padding:12px 16px;border-radius:28px;box-shadow:0 5px 20px #0003;font-size:13px;font-weight:700}.floating-cart b{background:#fff;color:#17633a;border-radius:20px;padding:2px 7px;font-size:11px}.whatsapp{z-index:8}@media(max-width:480px){.floating-cart{right:12px;bottom:72px;padding:10px 13px}.whatsapp{right:12px;bottom:18px}}
+
+
+/* Lightweight neumorphism refresh: soft surfaces, clear contrast and restrained motion */
+:root{--neo-bg:#edf2eb;--neo-light:#ffffff;--neo-shadow:#cbd5ca;--neo-green:#17633a;--neo-gold:#a77a25}
+body{background:var(--neo-bg)}
+nav,.ticker,.sitefoot{box-shadow:0 5px 18px #233b2410}
+nav{background:var(--neo-bg);border-bottom:0}
+.hero{background:linear-gradient(135deg,#f4f7f1,#e8eee6)}
+.hero img{border-radius:26px;box-shadow:12px 12px 26px #c7d1c5,-10px -10px 24px #fff}
+.card,.food,.stat,.rowcard,.booking>.card{background:var(--neo-bg);border:1px solid #f7faf5;border-radius:20px;box-shadow:8px 8px 18px #cbd5ca,-8px -8px 18px #fff}
+.food{transition:transform .22s ease,box-shadow .22s ease}
+.food:hover{transform:translateY(-3px);box-shadow:10px 12px 22px #c5d0c4,-7px -7px 16px #fff}
+.food>img{border-radius:16px;margin:8px 8px 0;width:calc(100% - 16px);height:165px}
+.search,.chips button,.cartnav,.checkout input,.checkout textarea,.checkout select,.bookingform input,.bookingform select,.settingsform input:not([type=checkbox]),.settingsform textarea,.editor input,.editor textarea,.admin select{background:#edf2eb;border:0;box-shadow:inset 3px 3px 7px #cbd5ca,inset -3px -3px 7px #fff}
+.search input{background:transparent}
+.primary,.food footer button,.qty button,.location,.chips button,.admin aside button,.rowcard button,.editor button,.cartnav,.floating-cart,.whatsapp{transition:transform .16s ease,box-shadow .16s ease,background-color .16s ease,filter .16s ease}
+.primary{background:linear-gradient(145deg,#1c7546,#12552f);box-shadow:5px 5px 11px #bdcabc,-4px -4px 10px #fff;border-radius:13px}
+.primary:hover,.food footer button:hover,.qty button:hover,.location:hover,.chips button:hover,.rowcard button:hover{transform:translateY(-2px);filter:brightness(1.04)}
+.primary:active,.food footer button:active,.qty button:active,.location:active,.chips button:active,.floating-cart:active,.whatsapp:active{transform:translateY(1px) scale(.98)}
+button:disabled{opacity:.65;cursor:wait;transform:none!important}
+.food footer button,.qty button,.location,.chips button{background:var(--neo-bg);box-shadow:4px 4px 8px #cbd5ca,-4px -4px 8px #fff;border:0}
+.chips .selected{background:#17633a;color:#fff;box-shadow:inset 3px 3px 6px #104326,inset -3px -3px 6px #258653}
+.checkout{box-shadow:10px 10px 24px #cbd5ca,-10px -10px 24px #fff}
+.admin{background:var(--neo-bg)}
+.admin aside{box-shadow:6px 0 18px #123c2720}
+.admin main .card,.admin .stat,.admin .rowcard{background:var(--neo-bg);box-shadow:7px 7px 16px #cbd5ca,-7px -7px 16px #fff;border:0}
+.admin aside button.active{box-shadow:inset 3px 3px 7px #0b2c1c,inset -3px -3px 7px #1b5739}
+.ticker-track{will-change:transform}
+@media(max-width:800px){.food>img{height:135px}.food:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
